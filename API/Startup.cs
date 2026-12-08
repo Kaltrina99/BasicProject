@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -8,8 +7,6 @@ using Microsoft.OpenApi.Models;
 using Models;
 using Repositories;
 using Repositories.IRepository;
-using System.IO;
-using System.Text;
 
 namespace API
 {
@@ -29,23 +26,9 @@ namespace API
             services.AddControllers();
             services.AddSwaggerGen(c =>
             {
-                c.SwaggerDoc("v1", new OpenApiInfo { Title = "API", Version = "v1" });
+                c.SwaggerDoc("v1", new OpenApiInfo { Title = "Basic Project API", Version = "v1" });
             });
             services.Configure<DatabaseSettings>(Configuration.GetSection("ConnectionStrings"));
-            var apiSettingsSection = Configuration.GetSection("APISettings");
-            services.Configure<APISettings>(apiSettingsSection);
-            var apiSettings = apiSettingsSection.Get<APISettings>();
-            var key = Encoding.ASCII.GetBytes(apiSettings.SecretKey);
-            services.AddSingleton(_ => Configuration);
-            //Configuration.SetBasePath(Directory.GetCurrentDirectory());
-            //services.AddDbContext<ApplicationDbContext>(options =>
-            //    options.UseSqlServer(Configuration.GetConnectionString("DefaultConnection")));
-            services.AddCors(o => o.AddPolicy("AllowAll", c =>
-            {
-                c.AllowAnyOrigin()
-                       .AllowAnyMethod()
-                       .AllowAnyHeader();
-            }));
             services.AddScoped<IBaseClassRepository, BaseClassRepository>();
         }
 

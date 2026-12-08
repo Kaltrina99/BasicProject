@@ -1,31 +1,36 @@
-﻿using System;
-using System.Collections.Generic;
 using Microsoft.Data.SqlClient;
-using System.Linq;
-using System.Text;
+using System;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Repositories
 {
     public class BaseRepository
     {
-        private string connectionString;
+        private readonly string connectionString;
 
         public BaseRepository(string connectionString)
         {
+            if (string.IsNullOrWhiteSpace(connectionString))
+            {
+                throw new ArgumentException("A database connection string is required.", nameof(connectionString));
+            }
+
             this.connectionString = connectionString;
         }
-        public SqlConnection GetConnection()
+
+        public async Task<SqlConnection> GetConnectionAsync(CancellationToken cancellationToken)
         {
+            var connection = new SqlConnection(connectionString);
             try
             {
-                var con = new SqlConnection(connectionString);
-                con.Open();
-                return con;
+                await connection.OpenAsync(cancellationToken);
+                return connection;
             }
-            catch (Exception ex)
+            catch
             {
-                throw ex;
+                await connection.DisposeAsync();
+                throw;
             }
         }
     }

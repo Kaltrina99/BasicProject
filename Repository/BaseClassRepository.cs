@@ -3,12 +3,10 @@ using Models;
 using Models.DataAccess;
 using Models.DTO;
 using Repositories.IRepository;
-using System;
 using System.Collections.Generic;
 using Microsoft.Data.SqlClient;
 using System.Data;
-using System.Linq;
-using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Repositories
@@ -21,56 +19,40 @@ namespace Repositories
             DatabaseSettings dbSettings = dbOptions.Value;
             baseRepo = new BaseRepository(dbSettings.DefaultConnection);
         }
-        public void CreateBase(BaseClassDTO baseClass)
+        public async Task CreateBase(BaseClassDTO baseClass, CancellationToken cancellationToken)
         {
-            try
+            using (var con = await baseRepo.GetConnectionAsync(cancellationToken))
             {
-                using (var con = baseRepo.GetConnection())
+                using (var cmd = new SqlCommand("dbo.CreateBase", con))
                 {
-                    using (var cmd = new SqlCommand("dbo.CreateBase", con))
-                    {
-                        cmd.CommandType = CommandType.StoredProcedure;
-                        cmd.Parameters.AddWithValue("@name", baseClass.Name);
-                        cmd.ExecuteNonQuery();
-                        con.Close();
-                    }
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.Parameters.Add("@name", SqlDbType.NVarChar, 50).Value = baseClass.Name;
+                    await cmd.ExecuteNonQueryAsync(cancellationToken);
                 }
-            }
-            catch (Exception e)
-            {
-                throw e;
             }
         }
 
-        public List<BaseClass> GetAll()
+        public async Task<List<BaseClass>> GetAll(CancellationToken cancellationToken)
         {
-            try
+            using (var con = await baseRepo.GetConnectionAsync(cancellationToken))
+            using (var cmd = new SqlCommand("dbo.GetAll", con))
             {
-                using (var con = baseRepo.GetConnection())
+                cmd.CommandType = CommandType.StoredProcedure;
+                using (var reader = await cmd.ExecuteReaderAsync(cancellationToken))
                 {
-                    using (var cmd = new SqlCommand("dbo.GetAll", con))
+                    var items = new List<BaseClass>();
+                    while (await reader.ReadAsync(cancellationToken))
                     {
-                        cmd.CommandType = CommandType.StoredProcedure;
-                        var reader = cmd.ExecuteReader();
-
-                        var items = new List<BaseClass>();
-                        while (reader.Read())
+                        items.Add(new BaseClass
                         {
-                            var item = new BaseClass();
-                            item.ID = int.Parse(reader["ID"].ToString());
-                            item.Name = reader["Name"].ToString();
-                            item.Active = bool.Parse(reader["Active"].ToString());
-                           
-                            items.Add(item);
-                        }
-                        con.Close();
-                        return items;
+                            ID = reader.GetInt32(reader.GetOrdinal("ID")),
+                            Name = reader.GetString(reader.GetOrdinal("Name")),
+                            Active = reader.GetBoolean(reader.GetOrdinal("Active"))
+                        });
                     }
+
+                    return items;
                 }
-            }
-            catch (Exception e)
-            {
-                throw e;
             }
         }
     }

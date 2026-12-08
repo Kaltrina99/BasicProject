@@ -1,15 +1,29 @@
 ﻿@page
 @model IndexModel
 @{
-    ViewData["Title"] = "Home page";
-    
+    ViewData["Title"] = "Base records";
 }
 
-<div class="text-center">
-            @foreach (var item in Model.b)
-            {
-                <div class="alert alert-primary" role="alert">
-                    <p>Name: @item.Name ~ ID: @item.ID ~ IsActive: @item.Active</p>
-                </div>
-            }
+<div class="mb-4">
+    <h1 class="h2">Base records</h1>
+    <p class="text-muted">Records currently stored in the database.</p>
 </div>
+
+@if (Model.Items.Count == 0)
+{
+    <p class="text-muted" role="status">No records found.</p>
+}
+else
+{
+    <ul class="list-group" aria-label="Base records">
+        @foreach (var item in Model.Items)
+        {
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+                <span>@item.Name <span class="text-muted">(#@item.ID)</span></span>
+                <span class="badge @(item.Active ? "badge-success" : "badge-secondary")">
+                    @(item.Active ? "Active" : "Inactive")
+                </span>
+            </li>
+        }
+    </ul>
+}
