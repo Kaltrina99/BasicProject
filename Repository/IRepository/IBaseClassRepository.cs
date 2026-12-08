@@ -5,12 +5,13 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using System.Threading;
 
 namespace Repositories.IRepository
 {
     public interface IBaseClassRepository
     {
-        List<BaseClass> GetAll();
-        void CreateBase(BaseClassDTO baseClass);
+        Task<List<BaseClass>> GetAll(CancellationToken cancellationToken);
+        Task CreateBase(BaseClassDTO baseClass, CancellationToken cancellationToken);
     }
 }

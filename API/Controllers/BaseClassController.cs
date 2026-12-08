@@ -3,8 +3,9 @@ using Microsoft.AspNetCore.Mvc;
 using Models.DataAccess;
 using Models.DTO;
 using Repositories.IRepository;
-using System;
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace API.Controllers
 {
@@ -19,21 +20,18 @@ namespace API.Controllers
         }
 
         [HttpGet]
-        public List<BaseClass> GetAll()
+        [ProducesResponseType(typeof(IEnumerable<BaseClass>), StatusCodes.Status200OK)]
+        public async Task<ActionResult<IEnumerable<BaseClass>>> GetAll(CancellationToken cancellationToken)
         {
-               return _baseC.GetAll();          
+            return Ok(await _baseC.GetAll(cancellationToken));
         }
+
         [HttpPost]
-        public void CreateBase(BaseClassDTO name)
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        public async Task<IActionResult> CreateBase(BaseClassDTO baseClass, CancellationToken cancellationToken)
         {
-            try
-            {
-                _baseC.CreateBase(name);
-            }
-            catch (Exception ex)
-            {
-                
-            }
+            await _baseC.CreateBase(baseClass, cancellationToken);
+            return StatusCode(StatusCodes.Status201Created);
         }
     }
 }

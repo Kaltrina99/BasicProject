@@ -1,52 +1,44 @@
-﻿using Microsoft.Extensions.Configuration;
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Net.Http;
+using System.Net.Http.Json;
+using System.Threading;
+using System.Threading.Tasks;
 using Models.DataAccess;
 using Models.DTO;
-using Newtonsoft.Json;
 using Services.IService;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Net.Http;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Services
 {
     public class BaseService : IBaseService
     {
         private readonly HttpClient _httpClient;
-        private IConfiguration _configuration;
 
-        public BaseService(HttpClient httpClient, IConfiguration configuration)
+        public BaseService(HttpClient httpClient)
         {
             _httpClient = httpClient;
-            _configuration = configuration;
         }
 
-        public async Task CreateBase(BaseClassDTO baseClass)
+        public async Task CreateBase(BaseClassDTO baseClass, CancellationToken cancellationToken)
         {
-            var content = JsonConvert.SerializeObject(baseClass);
-            var bodyContent = new StringContent(content, Encoding.UTF8, "application/json");
-            var response = await _httpClient.PostAsync("https://localhost:44352/api/BaseClass/CreateBase", bodyContent);
-            string responseResult = response.Content.ReadAsStringAsync().Result;
-            if (response.IsSuccessStatusCode)
+            using (var response = await _httpClient.PostAsJsonAsync(
+                "api/BaseClass/CreateBase",
+                baseClass,
+                cancellationToken))
             {
-                var result = JsonConvert.DeserializeObject<BaseClassDTO>(responseResult);
+                response.EnsureSuccessStatusCode();
             }
         }
 
-        public async Task<IEnumerable<BaseClass>> GetAll()
+        public async Task<IEnumerable<BaseClass>> GetAll(CancellationToken cancellationToken)
         {
-            var response = await _httpClient.GetAsync($"https://localhost:44352/api/BaseClass/GetAll");
-            if (response.IsSuccessStatusCode)
+            using (var response = await _httpClient.GetAsync("api/BaseClass/GetAll", cancellationToken))
             {
-                var content = await response.Content.ReadAsStringAsync();
-                var apcases = JsonConvert.DeserializeObject<IEnumerable<BaseClass>>(content);
-
-                return apcases;
+                response.EnsureSuccessStatusCode();
+                return await response.Content.ReadFromJsonAsync<List<BaseClass>>(cancellationToken: cancellationToken)
+                    ?? throw new InvalidDataException("The API returned an empty response for the base-class list.");
             }
-
-            return new List<BaseClass>();
         }
     }
 }

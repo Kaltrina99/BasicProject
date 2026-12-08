@@ -1,20 +1,11 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.HttpsPolicy;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Repositories.IRepository;
-using Repositories;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using Services.IService;
 using Services;
-using Models;
-using System.Text;
-using System.Net.Http;
+using System;
 
 namespace UI
 {
@@ -31,12 +22,16 @@ namespace UI
         public void ConfigureServices(IServiceCollection services)
         {
             services.AddRazorPages();
-            var apiSettingsSection = Configuration.GetSection("APISettings");
-            services.Configure<APISettings>(apiSettingsSection);
-            var apiSettings = apiSettingsSection.Get<APISettings>();
-            var key = Encoding.ASCII.GetBytes(apiSettings.SecretKey);
-            services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(Configuration.GetValue<string>("BaseAPIUrl")) });
-            services.AddScoped<IBaseService, BaseService>();
+            services.AddHttpClient<IBaseService, BaseService>(client =>
+            {
+                var baseApiUrl = Configuration["BaseAPIUrl"];
+                if (!Uri.TryCreate(baseApiUrl, UriKind.Absolute, out var baseAddress))
+                {
+                    throw new InvalidOperationException("BaseAPIUrl must be configured as an absolute URL.");
+                }
+
+                client.BaseAddress = baseAddress;
+            });
         }
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
